@@ -1,7 +1,18 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Load environment variables from .env file
+val envProperties = Properties()
+val envFile = File(rootProject.projectDir.parent, ".env")
+val hasEnvFile = envFile.exists()
+if (hasEnvFile) {
+    envProperties.load(FileInputStream(envFile))
 }
 
 android {
@@ -23,6 +34,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Intercom keys from .env so MyApp can init the SDK in Application.onCreate
+        buildConfigField("String", "INTERCOM_APP_ID", "\"${envProperties.getProperty("INTERCOM_APP_ID", "")}\"")
+        buildConfigField("String", "INTERCOM_ANDROID_KEY", "\"${envProperties.getProperty("INTERCOM_ANDROID_API_KEY", "")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
