@@ -1,10 +1,39 @@
-# intercom_flutter repro
+# init_intercom_flutter — duplicate app instances in Recents
 
 Minimal Flutter project (created with Flutter 3.44.1) to reproduce an issue with
 [intercom_flutter](https://pub.dev/packages/intercom_flutter) 9.6.10.
 
 The first commit is the untouched `flutter create` template — diff against it to
 see exactly what was added for Intercom.
+
+## The issue
+
+The Flutter template ships `MainActivity` with this default in
+`AndroidManifest.xml`:
+
+```xml
+android:taskAffinity=""
+```
+
+This is Flutter's mitigation for the
+[StrandHogg vulnerability](https://docs.flutter.dev/release/breaking-changes/android-projects-task-affinity)
+and has been the default for new projects for a while.
+
+Because `MainActivity` has an empty task affinity while the Intercom SDK's
+activities (e.g. `IntercomRootActivity`) declare none — so they inherit the
+package-name affinity — Android places the Intercom messenger in a **separate
+task**. The result: after opening the messenger, **two instances of the app
+appear in the Recent Apps screen**, one for the Flutter activity and one for
+the Intercom UI.
+
+| Expected | Actual |
+| --- | --- |
+| One app entry in Recents | Two app entries in Recents |
+
+
+
+Removing `android:taskAffinity=""` makes the duplication go away, but that
+reopens the StrandHogg vulnerability, so it isn't a real option.
 
 ## Setup
 
@@ -37,8 +66,8 @@ and passed to `Intercom.instance.initialize()`.
 
 ## Steps to reproduce
 
-1. Launch the app — Intercom is initialized and an unidentified user is logged
-   in automatically on startup.
-2. Tap **Show messenger**.
-
-<!-- TODO: describe the actual issue / expected vs actual behavior here -->
+1. Run on an Android device or emulator — Intercom is initialized and an
+   unidentified user is logged in automatically on startup.
+2. Tap **Show messenger** — the Intercom messenger opens.
+3. Open the Recent Apps screen — the app appears **twice**: one card for the
+   Flutter activity and one for the Intercom messenger.
